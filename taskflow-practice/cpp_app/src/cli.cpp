@@ -33,13 +33,16 @@ namespace taskflow {
             auto s = mgr_.get_stats();
             std::cout << "Всего: " << s.total << ", Выполнено: " << s.done << ", Осталось: " << s.pending << "\n";
         };
+        commands_["report"] = [this](std::istream&) {
+            std::cout << analytics_.build_report(mgr_.get_all_tasks()) << "\n";
+        };
         commands_["undo"] = [this](std::istream&) {
             mgr_.undo(); std::cout << "[OK] Отменено\n";
         };
     }
 
     void CLIController::run() {
-        std::cout << "TaskFlow C++ v1.0. Команды: add, list, done, del, filter, stats, undo, exit\n";
+        std::cout << "TaskFlow C++ v1.0.0. Команды: add, list, done, del, filter, stats, report, undo, exit\n";
         std::string line;
         while (std::cout << "> " && std::getline(std::cin, line)) {
             std::stringstream ss(line);

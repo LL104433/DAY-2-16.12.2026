@@ -12,6 +12,7 @@ add_library(taskflow_core
     src/validator.cpp
     src/storage.cpp
     src/logger.cpp
+    src/analytics.cpp
 )
 
 add_executable(taskflow_cli main.cpp src/cli.cpp)
