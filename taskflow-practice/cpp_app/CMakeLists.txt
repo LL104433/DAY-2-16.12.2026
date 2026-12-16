@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.16)
+project(TaskFlow LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_compile_options(-Wall -Wextra -Wpedantic)
+include_directories(include)
+
+add_library(taskflow_core
+    src/manager.cpp
+    src/validator.cpp
+    src/storage.cpp
+    src/logger.cpp
+)
+
+add_executable(taskflow_cli main.cpp src/cli.cpp)
+target_link_libraries(taskflow_cli PRIVATE taskflow_core)
+
+add_executable(test_runner tests/test_runner.cpp)
+target_link_libraries(test_runner PRIVATE taskflow_core)
