@@ -5,10 +5,26 @@
 #include <cctype>
 
 namespace taskflow {
+    TaskManager::TaskManager(IStorage* storage) : storage_(storage) {
+        if (storage_) {
+            tasks_ = storage_->load_all();
+            for (const auto& t : tasks_) {
+                if (t.id >= next_id_) next_id_ = t.id + 1;
+            }
+        }
+    }
+
+    void TaskManager::sync() {
+        if (storage_) {
+            storage_->save_all(tasks_);
+        }
+    }
+
     Task TaskManager::add_task(const std::string& title, int priority, const std::vector<std::string>& tags) {
         std::string clean = validate_task_data(title, priority);
         Task t{next_id_++, clean, priority, false, tags};
         tasks_.push_back(t);
+        sync();
         logger_.info("TaskManager", "Создана задача #" + std::to_string(t.id) + ": " + t.title);
         return t;
     }
@@ -17,6 +33,7 @@ namespace taskflow {
         for (auto& t : tasks_) {
             if (t.id == id) {
                 t.is_done = true;
+                sync();
                 logger_.info("TaskManager", "Выполнена задача #" + std::to_string(id));
                 return;
             }
@@ -29,6 +46,7 @@ namespace taskflow {
         for (auto it = tasks_.begin(); it != tasks_.end(); ++it) {
             if (it->id == id) {
                 tasks_.erase(it);
+                sync();
                 logger_.info("TaskManager", "Удалена задача #" + std::to_string(id));
                 return;
             }

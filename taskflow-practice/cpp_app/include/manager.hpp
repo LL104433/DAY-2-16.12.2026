@@ -2,6 +2,7 @@
 #include <vector>
 #include <string>
 #include "models.hpp"
+#include "contracts.hpp"
 #include "logger.hpp"
 
 namespace taskflow {
@@ -14,8 +15,11 @@ namespace taskflow {
     class TaskManager {
         std::vector<Task> tasks_;
         int next_id_ = 1;
+        IStorage* storage_ = nullptr;
         FileLogger logger_;
+        void sync();
     public:
+        explicit TaskManager(IStorage* storage = nullptr);
         Task add_task(const std::string& title, int priority, const std::vector<std::string>& tags = {});
         void complete_task(int id);
         void delete_task(int id);

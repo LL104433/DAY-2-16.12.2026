@@ -1,20 +1,27 @@
 from typing import List, Optional
 from .models import Task
+from .contracts import StorageProtocol
 from .validator import validate_task_data
 from .exceptions import TaskNotFoundError
 from .logger import FileLogger
 
 class TaskManager:
-    def __init__(self, logger: Optional[FileLogger] = None) -> None:
-        self._tasks: List[Task] = []
-        self._next_id: int = 1
+    def __init__(self, storage: Optional[StorageProtocol] = None, logger: Optional[FileLogger] = None) -> None:
+        self._storage = storage
         self._logger = logger or FileLogger()
+        self._tasks: List[Task] = self._storage.load_all() if self._storage else []
+        self._next_id: int = max((t.id for t in self._tasks), default=0) + 1
+
+    def _sync(self) -> None:
+        if self._storage:
+            self._storage.save_all(self._tasks)
 
     def add_task(self, title: str, priority: int, tags: Optional[List[str]] = None) -> Task:
         clean_title = validate_task_data(title, priority)
         task = Task(id=self._next_id, title=clean_title, priority=priority, tags=tags or [])
         self._tasks.append(task)
         self._next_id += 1
+        self._sync()
         self._logger.info("TaskManager", f"Создана задача #{task.id}: {task.title}")
         return task
 
@@ -22,6 +29,7 @@ class TaskManager:
         for task in self._tasks:
             if task.id == task_id:
                 task.is_done = True
+                self._sync()
                 self._logger.info("TaskManager", f"Выполнена задача #{task_id}")
                 return task
         self._logger.warning("TaskManager", f"Попытка завершить несуществующую задачу #{task_id}")
@@ -31,6 +39,7 @@ class TaskManager:
         for i, task in enumerate(self._tasks):
             if task.id == task_id:
                 self._tasks.pop(i)
+                self._sync()
                 self._logger.info("TaskManager", f"Удалена задача #{task_id}")
                 return
         self._logger.warning("TaskManager", f"Попытка удалить несуществующую задачу #{task_id}")
