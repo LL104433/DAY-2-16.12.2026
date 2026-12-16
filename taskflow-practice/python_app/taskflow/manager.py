@@ -1,34 +1,40 @@
 from typing import List, Optional
 from .models import Task
 from .validator import validate_task_data
+from .exceptions import TaskNotFoundError
+from .logger import FileLogger
 
 class TaskManager:
-    def __init__(self) -> None:
+    def __init__(self, logger: Optional[FileLogger] = None) -> None:
         self._tasks: List[Task] = []
         self._next_id: int = 1
+        self._logger = logger or FileLogger()
 
     def add_task(self, title: str, priority: int, tags: Optional[List[str]] = None) -> Task:
-        is_valid, msg = validate_task_data(title, priority)
-        if not is_valid:
-            raise ValueError(msg)
-        task = Task(id=self._next_id, title=title.strip(), priority=priority, tags=tags or [])
+        clean_title = validate_task_data(title, priority)
+        task = Task(id=self._next_id, title=clean_title, priority=priority, tags=tags or [])
         self._tasks.append(task)
         self._next_id += 1
+        self._logger.info("TaskManager", f"Создана задача #{task.id}: {task.title}")
         return task
 
-    def complete_task(self, task_id: int) -> bool:
+    def complete_task(self, task_id: int) -> Task:
         for task in self._tasks:
             if task.id == task_id:
                 task.is_done = True
-                return True
-        return False
+                self._logger.info("TaskManager", f"Выполнена задача #{task_id}")
+                return task
+        self._logger.warning("TaskManager", f"Попытка завершить несуществующую задачу #{task_id}")
+        raise TaskNotFoundError(f"Задача #{task_id} не найдена")
 
-    def delete_task(self, task_id: int) -> bool:
+    def delete_task(self, task_id: int) -> None:
         for i, task in enumerate(self._tasks):
             if task.id == task_id:
                 self._tasks.pop(i)
-                return True
-        return False
+                self._logger.info("TaskManager", f"Удалена задача #{task_id}")
+                return
+        self._logger.warning("TaskManager", f"Попытка удалить несуществующую задачу #{task_id}")
+        raise TaskNotFoundError(f"Задача #{task_id} не найдена")
 
     def get_all_tasks(self) -> List[Task]:
         return list(self._tasks)

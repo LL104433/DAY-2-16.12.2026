@@ -1,42 +1,40 @@
 #include "manager.hpp"
 #include "validator.hpp"
-#include <stdexcept>
+#include "exceptions.hpp"
 #include <algorithm>
 #include <cctype>
 
 namespace taskflow {
     Task TaskManager::add_task(const std::string& title, int priority, const std::vector<std::string>& tags) {
-        auto res = validate_task_data(title, priority);
-        if (!res.is_valid) {
-            throw std::invalid_argument(res.message);
-        }
-        size_t first = title.find_first_not_of(" \t\n\r");
-        size_t last = title.find_last_not_of(" \t\n\r");
-        std::string clean = title.substr(first, last - first + 1);
-
+        std::string clean = validate_task_data(title, priority);
         Task t{next_id_++, clean, priority, false, tags};
         tasks_.push_back(t);
+        logger_.info("TaskManager", "Создана задача #" + std::to_string(t.id) + ": " + t.title);
         return t;
     }
 
-    bool TaskManager::complete_task(int id) {
+    void TaskManager::complete_task(int id) {
         for (auto& t : tasks_) {
             if (t.id == id) {
                 t.is_done = true;
-                return true;
+                logger_.info("TaskManager", "Выполнена задача #" + std::to_string(id));
+                return;
             }
         }
-        return false;
+        logger_.warning("TaskManager", "Попытка завершить несуществующую задачу #" + std::to_string(id));
+        throw TaskNotFoundError("Задача #" + std::to_string(id) + " не найдена");
     }
 
-    bool TaskManager::delete_task(int id) {
+    void TaskManager::delete_task(int id) {
         for (auto it = tasks_.begin(); it != tasks_.end(); ++it) {
             if (it->id == id) {
                 tasks_.erase(it);
-                return true;
+                logger_.info("TaskManager", "Удалена задача #" + std::to_string(id));
+                return;
             }
         }
-        return false;
+        logger_.warning("TaskManager", "Попытка удалить несуществующую задачу #" + std::to_string(id));
+        throw TaskNotFoundError("Задача #" + std::to_string(id) + " не найдена");
     }
 
     std::vector<Task> TaskManager::get_all_tasks() const {
